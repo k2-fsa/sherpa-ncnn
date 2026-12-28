@@ -20,6 +20,8 @@
 
 #include <vector>
 
+#include "sherpa-ncnn/csrc/math.h"
+
 namespace sherpa_ncnn {
 
 ncnn::Mat GreedySearchDecoder::BuildDecoderInput(
@@ -66,9 +68,7 @@ void GreedySearchDecoder::Decode(ncnn::Mat encoder_out, DecoderResult *result) {
 
     const float *joiner_out_ptr = joiner_out.row(0);
 
-    auto new_token = static_cast<int32_t>(std::distance(
-        joiner_out_ptr,
-        std::max_element(joiner_out_ptr, joiner_out_ptr + joiner_out.w)));
+    int32_t new_token = ArgMax(joiner_out_ptr, joiner_out.w);
 
     // the blank ID is fixed to 0
     if (new_token != 0 && new_token != 2) {

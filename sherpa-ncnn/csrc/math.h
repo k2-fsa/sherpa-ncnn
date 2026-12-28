@@ -20,9 +20,14 @@
 #ifndef SHERPA_NCNN_CSRC_MATH_H_
 #define SHERPA_NCNN_CSRC_MATH_H_
 
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
+
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <numeric>
 #include <vector>
 
@@ -114,6 +119,44 @@ std::vector<int32_t> TopkIndex(const T *vec, int32_t size, int32_t topk) {
   int32_t k_num = std::min<int32_t>(size, topk);
   std::vector<int32_t> index(vec_index.begin(), vec_index.begin() + k_num);
   return index;
+}
+
+// Return the first index of the largest logit.
+inline int32_t ArgMax(const float *logits, int32_t size) {
+#if defined(__aarch64__) && defined(__ARM_NEON)
+  if (size == 0) {
+    return 0;
+  }
+
+  // A strict comparison keeps the first winning block on ties.
+  float best = logits[0];
+  int32_t block = 0;
+  int32_t i = 0;
+  for (; i <= size - 8; i += 8) {
+    const float *p = logits + i;
+    float32x4_t a = vmaxnmq_f32(vld1q_f32(p), vld1q_f32(p + 4));
+    float value = vmaxnmvq_f32(a);
+    if (value > best) {
+      best = value;
+      block = i;
+    }
+  }
+
+  // Resolve ties within the block, then check the remaining logits.
+  int32_t index = 0;
+  if (best > logits[0]) {
+    index = std::find(logits + block, logits + block + 8, best) - logits;
+  }
+  for (; i < size; ++i) {
+    if (logits[i] > best) {
+      best = logits[i];
+      index = i;
+    }
+  }
+  return index;
+#else
+  return std::max_element(logits, logits + size) - logits;
+#endif
 }
 
 // fill a vector of length n, pointed by p, with uniformly distributed

@@ -146,6 +146,8 @@ if(SHERPA_NCNN_ENABLE_BINARY)
 endif()
 
 if(SHERPA_NCNN_ENABLE_TEST)
+  add_executable(test-argmax test-argmax.cc)
+  target_link_libraries(test-argmax sherpa-ncnn-core)
   add_executable(test-resample test-resample.cc)
   target_link_libraries(test-resample sherpa-ncnn-core)
   add_executable(test-context-graph test-context-graph.cc)
