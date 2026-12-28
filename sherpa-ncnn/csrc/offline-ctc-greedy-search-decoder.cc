@@ -4,11 +4,10 @@
 
 #include "sherpa-ncnn/csrc/offline-ctc-greedy-search-decoder.h"
 
-#include <algorithm>
 #include <utility>
 #include <vector>
 
-#include "sherpa-ncnn/csrc/macros.h"
+#include "sherpa-ncnn/csrc/math.h"
 
 namespace sherpa_ncnn {
 
@@ -23,7 +22,7 @@ OfflineCtcDecoderResult OfflineCtcGreedySearchDecoder::Decode(
 
   for (int32_t t = 0; t != num_frames; ++t) {
     const float *p = logits.row(t);
-    int32_t y = std::distance(p, std::max_element(p, p + vocab_size));
+    int32_t y = ArgMax(p, vocab_size);
 
     if (y != blank_id_ && y != prev_id) {
       ans.tokens.push_back(y);
