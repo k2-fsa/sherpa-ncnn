@@ -28,6 +28,7 @@
 #include <math.h>
 #include <stdio.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <type_traits>
 
@@ -280,7 +281,6 @@ void LinearResample::GetIndexes(int64_t samp_out, int64_t *first_samp_in,
 }
 
 void LinearResample::SetRemainder(const float *input, int32_t input_dim) {
-  std::vector<float> old_remainder(input_remainder_);
   // max_remainder_needed is the width of the filter from side to side,
   // measured in input samples.  you might think it should be half that,
   // but you have to consider that you might be wanting to output samples
@@ -289,20 +289,14 @@ void LinearResample::SetRemainder(const float *input, int32_t input_dim) {
   int32_t max_remainder_needed =
       ceil(samp_rate_in_ * num_zeros_ / filter_cutoff_);
   input_remainder_.resize(max_remainder_needed);
-  for (int32_t index = -static_cast<int32_t>(input_remainder_.size());
-       index < 0; index++) {
-    // we interpret "index" as an offset from the end of "input" and
-    // from the end of input_remainder_.
-    int32_t input_index = index + input_dim;
-    if (input_index >= 0) {
-      input_remainder_[index + static_cast<int32_t>(input_remainder_.size())] =
-          input[input_index];
-    } else if (input_index + static_cast<int32_t>(old_remainder.size()) >= 0) {
-      input_remainder_[index + static_cast<int32_t>(input_remainder_.size())] =
-          old_remainder[input_index +
-                        static_cast<int32_t>(old_remainder.size())];
-      // else leave it at zero.
-    }
+  if (input_dim >= max_remainder_needed) {
+    std::copy(input + (input_dim - max_remainder_needed), input + input_dim,
+              input_remainder_.begin());
+  } else if (input_dim > 0) {
+    // Keep the suffix of the previous input (initially zero padding).
+    std::copy(input_remainder_.begin() + input_dim, input_remainder_.end(),
+              input_remainder_.begin());
+    std::copy(input, input + input_dim, input_remainder_.end() - input_dim);
   }
 }
 
