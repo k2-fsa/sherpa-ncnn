@@ -21,6 +21,15 @@ int main() {
         if (sherpa_ncnn::ArgMax(logits.data(), size) != i) {
           return 1;
         }
+        // A later peak can beat the first logit but lose to the best so far.
+        logits[i] = 0.f;
+        if (sherpa_ncnn::ArgMax(logits.data(), size) != i) {
+          return 1;
+        }
+        logits[j] = 1.f;
+        if (sherpa_ncnn::ArgMax(logits.data(), size) != j) {
+          return 1;
+        }
         logits[i] = -2.f;
         logits[j] = -2.f;
       }
