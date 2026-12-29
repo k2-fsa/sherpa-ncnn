@@ -35,6 +35,8 @@ jobs:
   build:
     name: ${{ matrix.os }} ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ${{ matrix.os != 'macos-15-intel' && 'ccache' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +50,7 @@ jobs:
           - os: macos-latest
             arch: arm64
 
-          - os: macos-13
+          - os: macos-15-intel
             arch: x64
 
           - os: windows-latest
@@ -69,6 +71,8 @@ jobs:
           git diff .
 
       - name: ccache
+        # Homebrew builds ccache dependencies from source on Intel macOS.
+        if: matrix.os != 'macos-15-intel'
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ matrix.os }}-build
@@ -76,7 +80,6 @@ jobs:
       - name: Configure CMake
         shell: bash
         run: |
-          export CMAKE_CXX_COMPILER_LAUNCHER=ccache
           export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
           cmake --version
 
@@ -97,7 +100,6 @@ jobs:
       - name: Build sherpa-ncnn for ${{ matrix.os }} ${{ matrix.arch }}
         shell: bash
         run: |
-          export CMAKE_CXX_COMPILER_LAUNCHER=ccache
           export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
 
           cd build
@@ -197,10 +199,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest, ubuntu-24.04-arm, macos-13]
+        os: [ubuntu-latest, macos-latest, windows-latest, ubuntu-24.04-arm, macos-15-intel]
         python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+        # setup-python has no x64 builds of 3.8 or 3.9 for Ubuntu 26.04.
+        exclude:
+          - os: ubuntu-latest
+            python-version: "3.8"
+          - os: ubuntu-latest
+            python-version: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.8"
+          - os: ubuntu-24.04
+            python-version: "3.9"
     env:
       PYTHONUTF8: 1
+      CMAKE_CXX_COMPILER_LAUNCHER: ${{ matrix.os != 'macos-15-intel' && 'ccache' || '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -208,6 +222,8 @@ jobs:
           fetch-depth: 0
 
       - name: ccache
+        # Homebrew builds ccache dependencies from source on Intel macOS.
+        if: matrix.os != 'macos-15-intel'
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ matrix.os }}-build-python-${{ matrix.python-version }}
@@ -226,7 +242,6 @@ jobs:
       - name: Build ${{ matrix.os }} ${{ matrix.python-version }}
         shell: bash
         run: |
-          export CMAKE_CXX_COMPILER_LAUNCHER=ccache
           export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
 
           cmake --version
@@ -237,10 +252,10 @@ jobs:
         shell: bash
         run: |
           ls -lh dist
-          unzip -l ./dist/*.whl
+          python3 -m zipfile -l ./dist/*.whl
           cd dist
 
-          unzip ./*.whl
+          python3 -m zipfile -e ./*.whl .
           echo "---"
 
           ls -lh sherpa_ncnn/

@@ -15,12 +15,26 @@ which $EXE
 
 cd build
 
-curl -SL -O https://github.com/k2-fsa/sherpa-ncnn/releases/download/models/sherpa-ncnn-silero-vad.tar.bz2
-tar xvf sherpa-ncnn-silero-vad.tar.bz2
-rm sherpa-ncnn-silero-vad.tar.bz2
+base_url=https://github.com/k2-fsa/sherpa-ncnn/releases/download/models
+archive=sherpa-ncnn-silero-vad.tar.bz2
+
+# A failed download may return an error page instead of the model archive.
+for attempt in 1 2 3; do
+  if curl -fSL -O "$base_url/$archive" && tar tf "$archive" >/dev/null; then
+    break
+  fi
+  if [ "$attempt" -eq 3 ]; then
+    log "Failed to download a valid $archive"
+    exit 1
+  fi
+  sleep "$attempt"
+done
+
+tar xvf "$archive"
+rm "$archive"
 ls -lh sherpa-ncnn-silero-vad
 
-curl -SL -O https://github.com/k2-fsa/sherpa-ncnn/releases/download/models/lei-jun-test.wav
+curl -fSL --retry 3 -O "$base_url/lei-jun-test.wav"
 
 $EXE
 
