@@ -50,6 +50,11 @@ function(download_kaldifst)
 
   add_subdirectory(${kaldifst_SOURCE_DIR} ${kaldifst_BINARY_DIR} EXCLUDE_FROM_ALL)
 
+  if(EMSCRIPTEN)
+    # kaldifst 1.7.17 uses strtoll without including its declaration.
+    target_compile_options(kaldifst_core PRIVATE "SHELL:-include stdlib.h")
+  endif()
+
   if(_build_shared_libs_bak)
     set_target_properties(kaldifst_core
       PROPERTIES

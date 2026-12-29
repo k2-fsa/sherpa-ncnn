@@ -25,6 +25,7 @@ if [ ! -f openmp-11.0.0.src/build/install/include/omp.h ]; then
   cd build
 
   cmake \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=install \
     -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \

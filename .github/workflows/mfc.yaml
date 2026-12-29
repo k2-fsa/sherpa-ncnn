@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [windows-2022]  # the MFC projects use the v143 toolset
         arch: [x64, Win32]
 
     steps:
@@ -63,10 +63,11 @@ jobs:
           ./new-release.sh
           git diff .
 
+      - uses: microsoft/setup-msbuild@v2
+
       - name: Display MSBuild info
         shell: cmd
         run: |
-          set path="C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin"
           msbuild -help
 
       - name: Configure CMake
@@ -92,8 +93,6 @@ jobs:
         if: matrix.arch == 'x64'
         shell: cmd
         run: |
-          set path="C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin"
-
           cd mfc-examples
 
           msbuild .\mfc-examples.sln /property:Configuration=Release /property:Platform=x64
@@ -102,8 +101,6 @@ jobs:
         if: matrix.arch == 'Win32'
         shell: cmd
         run: |
-          set path="C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Current\Bin"
-
           cd mfc-examples
 
           msbuild .\mfc-examples.sln /property:Configuration=Release /property:Platform=x86
