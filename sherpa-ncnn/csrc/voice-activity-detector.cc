@@ -54,8 +54,6 @@ class VoiceActivityDetector::Impl {
     int32_t window_size = model_->WindowSize();
     int32_t window_shift = model_->WindowShift();
 
-    // note n is usually window_size and there is no need to use
-    // an extra buffer here
     last_.insert(last_.end(), samples, samples + n);
 
     if (last_.size() < window_size) {
@@ -75,8 +73,8 @@ class VoiceActivityDetector::Impl {
       is_speech = is_speech || this_window_is_speech;
     }
 
-    last_ = std::vector<float>(
-        p, static_cast<const float *>(last_.data()) + last_.size());
+    // Keep the unprocessed samples and reuse the buffer for the next call.
+    last_.erase(last_.begin(), last_.begin() + k * window_shift);
 
     if (is_speech) {
       if (start_ == -1) {
