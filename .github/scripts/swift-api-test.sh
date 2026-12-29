@@ -8,7 +8,7 @@ log() {
 
 log "PWD is: $PWD"
 
-./build-swift-macos.sh
+./build-swift-macos.sh || exit 1
 
 cd swift-api-examples
 

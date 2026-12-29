@@ -18,6 +18,7 @@
 #include "sherpa-ncnn/csrc/circular-buffer.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "platform.h"  // NOLINT
 
@@ -26,7 +27,7 @@ namespace sherpa_ncnn {
 CircularBuffer::CircularBuffer(int32_t capacity) {
   if (capacity <= 0) {
     NCNN_LOGE("Please specify a positive capacity. Given: %d\n", capacity);
-    exit(-1);
+    std::exit(-1);
   }
   buffer_.resize(capacity);
 }
